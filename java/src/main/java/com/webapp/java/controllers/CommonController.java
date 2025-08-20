@@ -14,6 +14,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,7 +29,10 @@ import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 
 @RestController
 public class CommonController {
-
+	@GetMapping("/hello")
+	public String helloFun(){
+		return "Hello";
+	}
     @PostMapping(value="/ticket-print", produces = MediaType.APPLICATION_JSON_VALUE)
     public Map<String, Object> readExcelFromUpload(@RequestParam("file") MultipartFile file) {
         Map<String, Object> returnData = new HashMap<>();
