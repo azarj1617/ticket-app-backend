@@ -20,12 +20,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import net.sf.jasperreports.engine.DefaultJasperReportsContext;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperExportManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
+import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.engine.fonts.SimpleFontExtensionHelper;
 
 @RestController
 public class CommonController {
@@ -34,7 +37,7 @@ public class CommonController {
 		return "Hello";
 	}
     @PostMapping(value="/ticket-print", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Object> readExcelFromUpload(@RequestParam("file") MultipartFile file) {
+    public Map<String, Object> readExcelFromUpload(@RequestParam(defaultValue = "2") int designId, @RequestParam("file") MultipartFile file) {
         Map<String, Object> returnData = new HashMap<>();
         try {
             List<Map<String, Object>> dataList = new ArrayList<>();
@@ -49,25 +52,26 @@ public class CommonController {
 
                 Map<String, Object> map = new HashMap<>();
                 map.put("itemName", getCellValueAsString(row.getCell(0)));
-                map.put("mrp", getCellValueAsFloat(row.getCell(1)));
-                map.put("sellingPrice", getCellValueAsFloat(row.getCell(2)));
-                map.put("savePrice", getCellValueAsFloat(row.getCell(3)));
+                map.put("description", getCellValueAsString(row.getCell(1)));
+                map.put("mrp", getCellValueAsFloat(row.getCell(2)));
+                map.put("sellingPrice", getCellValueAsFloat(row.getCell(3)));
+                map.put("savePrice", getCellValueAsFloat(row.getCell(4)));
 
                 dataList.add(map);
             }
 
             workbook.close();
             inputStream.close();
-
+ 
+            String design = (designId==1)?"ticket-template":"ticket-template-1"; 		
             // Generate PDF using JasperReports
-            String jrxmlPath = "E:/Labels/ticket-template.jrxml";
+            String jrxmlPath = "E:/Labels/"+design+".jrxml";
             JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(dataList);
 //            JasperReport jasperReport = JasperCompileManager.compileReport(
 //                    getClass().getClassLoader().getResourceAsStream("ticket-template.jrxml")
 //            );
             
             JasperReport jasperReport = JasperCompileManager.compileReport(jrxmlPath);
-            
             JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, new HashMap<>(), dataSource);
             
             

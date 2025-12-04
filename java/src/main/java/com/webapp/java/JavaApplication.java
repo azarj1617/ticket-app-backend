@@ -13,6 +13,12 @@ public class JavaApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(JavaApplication.class, args);
+		// run this at startup to verify resources on the runtime classpath
+		System.out.println("fonts.xml URL = " + Thread.currentThread()
+		    .getContextClassLoader().getResource("fonts/fonts.xml"));
+		System.out.println("ttf URL = " + Thread.currentThread()
+		    .getContextClassLoader().getResource("fonts/NotoSansTamil-Regular.ttf"));
+
 	}
 	
 @Bean
