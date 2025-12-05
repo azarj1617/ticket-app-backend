@@ -16,9 +16,13 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import com.webapp.java.controllers.DTOModels.TicketPrint;
+import com.webapp.java.controllers.DTOModels.TicketPrintList;
 
 import net.sf.jasperreports.engine.DefaultJasperReportsContext;
 import net.sf.jasperreports.engine.JasperCompileManager;
@@ -53,7 +57,7 @@ public class CommonController {
                 Map<String, Object> map = new HashMap<>();
                 map.put("itemName", getCellValueAsString(row.getCell(0)));
                 map.put("description", getCellValueAsString(row.getCell(1)));
-                map.put("mrp", getCellValueAsFloat(row.getCell(2)));
+                map.put("mrp", getCellValueAsDouble(row.getCell(2)));
                 map.put("sellingPrice", getCellValueAsFloat(row.getCell(3)));
                 map.put("savePrice", getCellValueAsFloat(row.getCell(4)));
 
@@ -116,4 +120,55 @@ public class CommonController {
             default: return 0f;
         }
     }
+    private double getCellValueAsDouble(Cell cell) {
+        if (cell == null) return 0d; // default 0 for null
+        switch (cell.getCellType()) {
+            case NUMERIC: return (double) cell.getNumericCellValue();
+            case STRING:
+                try { return Float.parseFloat(cell.getStringCellValue()); }
+                catch (NumberFormatException e) { return 0d; }
+            default: return 0d;
+        }
+    }
+    
+    @PostMapping(value="/ticket-print-data", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String, Object> ticketPrint(@RequestBody TicketPrintList ticketPrintList) {
+        Map<String, Object> returnData = new HashMap<>();
+        try {
+            List<Map<String, Object>> dataList = new ArrayList<>();
+
+         
+ 
+            String design = (ticketPrintList.getDesignId()==1)?"ticket-template":"ticket-template-1"; 		
+            // Generate PDF using JasperReports
+            String jrxmlPath = "E:/Labels/"+design+".jrxml";
+            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(ticketPrintList.getTicketData());
+//            JasperReport jasperReport = JasperCompileManager.compileReport(
+//                    getClass().getClassLoader().getResourceAsStream("ticket-template.jrxml")
+//            );
+            
+            JasperReport jasperReport = JasperCompileManager.compileReport(jrxmlPath);
+            JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, new HashMap<>(), dataSource);
+            
+            
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            JasperExportManager.exportReportToPdfStream(jasperPrint, baos);
+            byte[] pdfBytes = baos.toByteArray();
+
+            // Convert to Base64
+            String base64Pdf = Base64.getEncoder().encodeToString(pdfBytes);
+            returnData.put("pdfData", base64Pdf);
+            returnData.put("status", "Success");
+            returnData.put("statusCode", "200");
+            returnData.put("message", "PDF Created Successfully");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            returnData.put("status", "Error");
+            returnData.put("statusCode", "500");
+            returnData.put("message", "Failed to create PDF: " + e.getMessage());
+        }
+        return returnData;
+    }
+
 }
